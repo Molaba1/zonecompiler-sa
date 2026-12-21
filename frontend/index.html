@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ZoneCompiler — CoCT DMS Envelope</title>
+<style>
+  :root {
+    --bg: #f6f6f4;
+    --surface: #ffffff;
+    --surface-alt: #f0f0ec;
+    --border: #d8d8d2;
+    --border-strong: #b8b8b0;
+    --ink: #171717;
+    --ink-2: #4a4a45;
+    --ink-3: #73736c;
+    --accent: #1d3557;
+    --accent-hover: #14253d;
+    --conflict: #9f1239;
+    --conflict-bg: #fff1f2;
+    --conflict-border: #fecdd3;
+    --override: #92400e;
+    --override-bg: #fffbeb;
+    --override-border: #fde68a;
+    --ok: #065f46;
+    --ok-bg: #ecfdf5;
+    --ok-border: #a7f3d0;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    height: 44px;
+    padding: 0 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: -0.01em;
+  }
+  .brand-sep { color: var(--border-strong); font-weight: 300; }
+  .brand-sub { color: var(--ink-2); font-weight: 400; font-size: 12px; }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-top {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: 3px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .btn-top:hover { background: var(--surface-alt); }
+  .btn-top.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn-top.primary:hover { background: var(--accent-hover); }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 300px 1fr 310px;
+    min-height: 0;
+  }
+  aside {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  aside.right { border-right: none; border-left: 1px solid var(--border); }
+
+  .section {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-title {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-3);
+    margin-bottom: 8px;
+  }
+  label {
+    display: block;
+    font-size: 11px;
+    color: var(--ink-2);
+    margin: 7px 0 3px;
+  }
+  select, input[type="text"], input[type="number"] {
+    width: 100%;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 3px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 12px;
+    font-family: var(--sans);
+  }
+  input[type="number"], .mono { font-family: var(--mono); }
+  select:focus, input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 9px;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  button.action {
+    width: 100%;
+    height: 30px;
+    margin-top: 10px;
+    border-radius: 3px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  button.action:hover { background: var(--accent-hover); }
+  button.action.secondary {
+    background: var(--surface);
+    border-color: var(--border-strong);
+    color: var(--ink);
+  }
+  button.action.secondary:hover { background: var(--surface-alt); }
+
+  #viewport {
+    position: relative;
+    background: #eeeeea;
+    min-width: 0;
+  }
+  #vp-label {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ink-2);
+    background: rgba(255,255,255,0.85);
+    border: 1px solid var(--border);
+    padding: 3px 7px;
+    border-radius: 2px;
+    pointer-events: none;
+  }
+  #viewport-hint {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    color: var(--ink-2);
+    background: rgba(255,255,255,0.9);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 2px;
+    pointer-events: none;
+  }
+
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table td {
+    padding: 4px 0;
+    font-size: 12px;
+    border-bottom: 1px solid #ecece7;
+    vertical-align: top;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table td.k { color: var(--ink-2); }
+  .data-table td.v {
+    text-align: right;
+    font-family: var(--mono);
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .alert {
+    padding: 7px 9px;
+    border-radius: 2px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    margin-bottom: 6px;
+    border-left: 3px solid;
+  }
+  .alert:last-child { margin-bottom: 0; }
+  .alert.conflict { background: var(--conflict-bg); border-color: var(--conflict); color: var(--conflict); }
+  .alert.override { background: var(--override-bg); border-color: var(--override); color: var(--override); }
+  .alert.ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+
+  .cite-box {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .cite-title { font-weight: 600; color: var(--ink); }
+  .cite-val { font-family: var(--mono); font-size: 13px; color: var(--accent); margin: 3px 0; }
+  .cite-ref { font-family: var(--mono); font-size: 10.5px; color: var(--ink-2); }
+
+  .rule-item {
+    padding: 5px 0;
+    border-bottom: 1px solid #ecece7;
+    font-size: 11.5px;
+  }
+  .rule-item:last-child { border-bottom: none; }
+  .rule-head { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; }
+  .rule-cite { font-size: 10.5px; color: var(--ink-3); margin-top: 1px; }
+
+  footer {
+    height: 24px;
+    padding: 0 14px;
+    background: var(--surface-alt);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ink-3);
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span>ZoneCompiler</span>
+    <span class="brand-sep">/</span>
+    <span class="brand-sub">City of Cape Town · MPBL 2015 (DMS Schedule 3)</span>
+  </div>
+  <div class="header-right">
+    <button id="btn-ifc" class="btn-top primary">Export IFC4</button>
+  </div>
+</header>
+
+<main>
+  <aside>
+    <div class="section">
+      <div class="section-title">Site / Erf</div>
+      <select id="parcel-select"></select>
+      <table class="data-table" id="parcel-meta" style="margin-top:8px;"></table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Title Deed / Restrictive Conditions</div>
+      <label>Clause Reference</label>
+      <input id="td-clause" type="text" value="Title Deed T12345/2018, Cond. C(2)" />
+      <div class="row">
+        <div>
+          <label>Max Height (m)</label>
+          <input id="td-height" type="number" step="0.5" placeholder="—" />
+        </div>
+        <div>
+          <label>Street BL (m)</label>
+          <input id="td-street" type="number" step="0.5" placeholder="—" />
+        </div>
+      </div>
+      <label>Common BL (m)</label>
+      <input id="td-common" type="number" step="0.5" placeholder="—" />
+      <div class="checkbox-row">
+        <input id="td-single" type="checkbox" />
+        <span>Single dwelling only</span>
+      </div>
+      <button id="btn-solve" class="action">Solve Constraints</button>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Proposed Massing Check</div>
+      <div class="row">
+        <div>
+          <label>Height (m)</label>
+          <input id="aud-height" type="number" step="0.5" value="12.0" />
+        </div>
+        <div>
+          <label>Street Setback (m)</label>
+          <input id="aud-street" type="number" step="0.5" value="2.0" />
+        </div>
+      </div>
+      <button id="btn-audit" class="action secondary">Run Compliance Check</button>
+      <div id="audit-result" style="margin-top:8px;"></div>
+    </div>
+  </aside>
+
+  <section id="viewport">
+    <div id="vp-label">AXONOMETRIC · 1 unit = 1.00 m</div>
+    <div id="viewport-hint">Drag to orbit · Scroll to zoom · Click envelope face to inspect clause</div>
+  </section>
+
+  <aside class="right">
+    <div class="section">
+      <div class="section-title">Selected Constraint</div>
+      <div id="face-info" style="font-size:11.5px;color:var(--ink-3);">
+        Click any face of the envelope to inspect its governing DMS item or Title Deed clause.
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Precedence &amp; Conflicts</div>
+      <div id="conflicts-box"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Solved Envelope Schedule</div>
+      <table class="data-table" id="bounds-box"></table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Active Statutory Rules</div>
+      <div id="rules-box"></div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <span>SRC: CoCT ArcGIS REST · MPBL 2015 Schedule 3</span>
+  <span>SOLVER: Z3 5.5.0 · EXPORT: IfcOpenShell IFC4</span>
+</footer>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+  const viewport = document.getElementById('viewport');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, viewport.clientWidth / viewport.clientHeight, 0.1, 1000);
+  camera.position.set(28, 22, 32);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+  viewport.appendChild(renderer.domElement);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+  const dir = new THREE.DirectionalLight(0xffffff, 0.65);
+  dir.position.set(24, 42, 18);
+  scene.add(dir);
+
+  const grid = new THREE.GridHelper(60, 30, 0xc9c9c0, 0xddddda);
+  scene.add(grid);
+
+  let parcelMesh = null;
+  let envelopeMesh = null;
+  let currentData = null;
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = viewport.clientWidth / viewport.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+  });
+
+  function renderEnvelope(solved) {
+    if (parcelMesh) scene.remove(parcelMesh);
+    if (envelopeMesh) scene.remove(envelopeMesh);
+
+    const env = solved.envelope;
+    const pw = env.parcel_width_m;
+    const pd = env.parcel_depth_m;
+    const bw = Math.max(1, env.buildable_width_m);
+    const bd = Math.max(1, env.buildable_depth_m);
+    const bh = Math.max(1, env.max_height_m);
+
+    // Matte architectural site pad + boundary outline
+    const pGeo = new THREE.BoxGeometry(pw, 0.12, pd);
+    const pMat = new THREE.MeshStandardMaterial({ color: 0xdfdfd7, roughness: 1.0 });
+    parcelMesh = new THREE.Mesh(pGeo, pMat);
+    parcelMesh.position.y = -0.06;
+    const pEdges = new THREE.EdgesGeometry(pGeo);
+    parcelMesh.add(new THREE.LineSegments(pEdges, new THREE.LineBasicMaterial({ color: 0x52524c })));
+    scene.add(parcelMesh);
+
+    // Muted drafting massing envelope
+    const hasConflict = solved.conflicts && solved.conflicts.some(c => c.severity === 'conflict');
+    const fillColor = hasConflict ? 0xc27832 : 0x457b9d;
+    const edgeColor = hasConflict ? 0x7c2d12 : 0x1d3557;
+    const eGeo = new THREE.BoxGeometry(bw, bh, bd);
+    const eMat = new THREE.MeshStandardMaterial({
+      color: fillColor,
+      transparent: true,
+      opacity: 0.34,
+      roughness: 0.5,
+    });
+    envelopeMesh = new THREE.Mesh(eGeo, eMat);
+    envelopeMesh.position.y = bh / 2;
+    envelopeMesh.position.z = (env.common_setback_m - env.street_setback_m) / 2;
+    const eEdges = new THREE.EdgesGeometry(eGeo);
+    envelopeMesh.add(new THREE.LineSegments(eEdges, new THREE.LineBasicMaterial({ color: edgeColor })));
+    scene.add(envelopeMesh);
+
+    controls.target.set(0, bh / 3, 0);
+  }
+
+  renderer.domElement.addEventListener('click', (e) => {
+    if (!envelopeMesh || !currentData) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObject(envelopeMesh, false);
+    if (!hits.length) return;
+
+    const n = hits[0].face.normal;
+    const bc = currentData.solved.binding_constraints;
+    let title = 'Common Boundary Building Line', info = bc.common_building_line_m;
+    if (n.y > 0.5) {
+      title = 'Maximum Roof Height';
+      info = bc.max_roof_height_m;
+    } else if (n.z > 0.5) {
+      title = 'Street Boundary Building Line';
+      info = bc.street_building_line_m;
+    }
+    document.getElementById('face-info').innerHTML = `
+      <div class="cite-box">
+        <div class="cite-title">${title}</div>
+        <div class="cite-val">${info.value} m</div>
+        <div class="cite-ref">${info.citation}</div>
+      </div>
+    `;
+  });
+
+  function getTitleDeedPayload() {
+    const h = document.getElementById('td-height').value;
+    const s = document.getElementById('td-street').value;
+    const c = document.getElementById('td-common').value;
+    return {
+      clause_ref: document.getElementById('td-clause').value || 'Title Deed Condition',
+      max_height_m: h ? parseFloat(h) : null,
+      street_building_line_m: s ? parseFloat(s) : null,
+      common_building_line_m: c ? parseFloat(c) : null,
+      single_dwelling_only: document.getElementById('td-single').checked,
+    };
+  }
+
+  async function runSolve() {
+    const parcelId = document.getElementById('parcel-select').value;
+    if (!parcelId) return;
+    const res = await fetch('/api/solve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ parcel_id: parcelId, title_deed: getTitleDeedPayload() }),
+    });
+    const data = await res.json();
+    currentData = data;
+    renderEnvelope(data.solved);
+
+    const p = data.parcel;
+    document.getElementById('parcel-meta').innerHTML = `
+      <tr><td class="k">SG26</td><td class="v">${p.sg26_code || '—'}</td></tr>
+      <tr><td class="k">Base Zoning</td><td class="v">${p.zone_code}</td></tr>
+      <tr><td class="k">Erf Area</td><td class="v">${p.area_sqm} m²</td></tr>
+      <tr><td class="k">HPOZ</td><td class="v">${p.hpoz ? 'Yes' : 'No'}</td></tr>
+    `;
+
+    const cBox = document.getElementById('conflicts-box');
+    if (!data.solved.conflicts.length) {
+      cBox.innerHTML = `<div class="alert ok">No conflicts between zoning and active overrides.</div>`;
+    } else {
+      cBox.innerHTML = data.solved.conflicts.map(c =>
+        `<div class="alert ${c.severity === 'conflict' ? 'conflict' : 'override'}">${c.message}</div>`
+      ).join('');
+    }
+
+    const e = data.solved.envelope;
+    document.getElementById('bounds-box').innerHTML = `
+      <tr><td class="k">Max Height</td><td class="v">${e.max_height_m} m</td></tr>
+      <tr><td class="k">Street Building Line</td><td class="v">${e.street_setback_m} m</td></tr>
+      <tr><td class="k">Common Building Line</td><td class="v">${e.common_setback_m} m</td></tr>
+      <tr><td class="k">Max Footprint</td><td class="v">${e.coverage_cap_sqm} m²</td></tr>
+      <tr><td class="k">Max GFA (Bulk)</td><td class="v">${e.max_gfa_sqm} m²</td></tr>
+    `;
+
+    document.getElementById('rules-box').innerHTML = data.dms.rules.map(r => `
+      <div class="rule-item">
+        <div class="rule-head"><span>${r.parameter}</span><span>${r.value} ${r.unit}</span></div>
+        <div class="rule-cite">${r.item} · ${r.description}</div>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('btn-solve').addEventListener('click', runSolve);
+  document.getElementById('parcel-select').addEventListener('change', runSolve);
+
+  document.getElementById('btn-ifc').addEventListener('click', async () => {
+    const parcelId = document.getElementById('parcel-select').value;
+    const res = await fetch('/api/export-ifc', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ parcel_id: parcelId, title_deed: getTitleDeedPayload() }),
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      alert('IFC export failed (' + res.status + '): ' + errText);
+      return;
+    }
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `zonecompiler_envelope_${parcelId}.ifc`;
+    a.click();
+  });
+
+  document.getElementById('btn-audit').addEventListener('click', async () => {
+    const parcelId = document.getElementById('parcel-select').value;
+    const res = await fetch('/api/audit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        parcel_id: parcelId,
+        proposed_height_m: parseFloat(document.getElementById('aud-height').value || '0'),
+        proposed_street_setback_m: parseFloat(document.getElementById('aud-street').value || '0'),
+        proposed_common_setback_m: 3.0,
+        proposed_footprint_sqm: 200.0,
+        proposed_gfa_sqm: 300.0,
+        title_deed: getTitleDeedPayload(),
+      }),
+    });
+    const data = await res.json();
+    const box = document.getElementById('audit-result');
+    if (data.audit.compliant) {
+      box.innerHTML = `<div class="alert ok">Compliant — no violations found.</div>`;
+    } else {
+      box.innerHTML = data.audit.violations.map(v => `<div class="alert conflict">${v.message}</div>`).join('');
+    }
+  });
+
+  async function init() {
+    const res = await fetch('/api/parcels');
+    const parcels = await res.json();
+    const sel = document.getElementById('parcel-select');
+    sel.innerHTML = parcels.map(p =>
+      `<option value="${p.id}">Erf ${p.erf_number} (${p.suburb}) — ${p.zone_code}${p.hpoz ? ' [HPOZ]' : ''}</option>`
+    ).join('');
+    runSolve();
+  }
+  init();
+</script>
+</body>
+</html>

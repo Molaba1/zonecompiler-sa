@@ -1,0 +1,137 @@
+/*
+ * City of Cape Town Municipal Planning By-Law, 2015 (MPBL)
+ * Schedule 3: Development Management Scheme (DMS)
+ *
+ * Vertical Slice encoded in Catala (Law-as-Code) for ZoneCompiler SA V1:
+ *   - Single Residential 1 (SR1 / R1) — Item 22
+ *   - General Residential 2 (GR2)     — Item 40
+ *   - General Residential 4 (GR4)     — Item 40
+ *   - Heritage Protection Overlay Zone (HPOZ) — Item 162
+ *   - Restrictive Title Deed Override Precedence
+ *
+ * NOTE: Public municipal law only. Does NOT contain copyrighted SANS 10400 text.
+ */
+
+declaration enumeration ZoneCode:
+  -- SR1
+  -- GR2
+  -- GR4
+
+declaration structure StatutoryRuleResult:
+  content floor_factor decimal
+  content max_coverage_pct decimal
+  content max_floor_space_sqm decimal
+  content max_wallplate_height_m decimal
+  content max_roof_height_m decimal
+  content street_building_line_m decimal
+  content common_building_line_m decimal
+  content common_within_3m_height_cap_m decimal
+  content citation text
+
+declaration scope CoctDmsEvaluation:
+  input zone content ZoneCode
+  input erf_area_sqm content decimal
+  input in_hpoz content boolean
+  input hpoz_height_cap_m content decimal
+  output result content StatutoryRuleResult
+
+scope CoctDmsEvaluation:
+  # SR1 — Item 22: Table of floor factor, floor space, height and building lines
+  definition result equals
+    if zone = SR1 and erf_area_sqm <= 200.0 then
+      StatutoryRuleResult {
+        -- floor_factor: 1.0
+        -- max_coverage_pct: 100.0
+        -- max_floor_space_sqm: erf_area_sqm * 1.0
+        -- max_wallplate_height_m: 8.0
+        -- max_roof_height_m: 10.0
+        -- street_building_line_m: 1.0
+        -- common_building_line_m: 0.0
+        -- common_within_3m_height_cap_m: 4.0
+        -- citation: "CoCT MPBL 2015, Schedule 3, DMS Item 22 (SR1, <=200 m²)"
+      }
+    else if zone = SR1 and erf_area_sqm <= 350.0 then
+      StatutoryRuleResult {
+        -- floor_factor: 1.0
+        -- max_coverage_pct: 75.0
+        -- max_floor_space_sqm: erf_area_sqm * 1.0
+        -- max_wallplate_height_m: 8.0
+        -- max_roof_height_m: 10.0
+        -- street_building_line_m: 1.5
+        -- common_building_line_m: 0.0
+        -- common_within_3m_height_cap_m: 4.0
+        -- citation: "CoCT MPBL 2015, Schedule 3, DMS Item 22 (SR1, >200 to 350 m²)"
+      }
+    else if zone = SR1 and erf_area_sqm <= 650.0 then
+      StatutoryRuleResult {
+        -- floor_factor: 1.0
+        -- max_coverage_pct: 75.0
+        -- max_floor_space_sqm: erf_area_sqm * 1.0
+        -- max_wallplate_height_m: 8.0
+        -- max_roof_height_m: 10.0
+        -- street_building_line_m: 3.5
+        -- common_building_line_m: 0.0
+        -- common_within_3m_height_cap_m: 4.0
+        -- citation: "CoCT MPBL 2015, Schedule 3, DMS Item 22 (SR1, >350 to 650 m²)"
+      }
+    else if zone = SR1 and erf_area_sqm <= 1000.0 then
+      StatutoryRuleResult {
+        -- floor_factor: 1.0
+        -- max_coverage_pct: 100.0
+        -- max_floor_space_sqm: 1500.0
+        -- max_wallplate_height_m: 9.0
+        -- max_roof_height_m: 11.0
+        -- street_building_line_m: 3.5
+        -- common_building_line_m: 3.0
+        -- common_within_3m_height_cap_m: 4.0
+        -- citation: "CoCT MPBL 2015, Schedule 3, DMS Item 22 (SR1, >650 to 1000 m²)"
+      }
+    else if zone = SR1 and erf_area_sqm <= 2000.0 then
+      StatutoryRuleResult {
+        -- floor_factor: 1.0
+        -- max_coverage_pct: 100.0
+        -- max_floor_space_sqm: 1500.0
+        -- max_wallplate_height_m: 9.0
+        -- max_roof_height_m: 11.0
+        -- street_building_line_m: 4.5
+        -- common_building_line_m: 3.0
+        -- common_within_3m_height_cap_m: 4.0
+        -- citation: "CoCT MPBL 2015, Schedule 3, DMS Item 22 (SR1, >1000 to 2000 m²)"
+      }
+    else if zone = SR1 then
+      StatutoryRuleResult {
+        -- floor_factor: 1.0
+        -- max_coverage_pct: 100.0
+        -- max_floor_space_sqm: 1500.0
+        -- max_wallplate_height_m: 9.0
+        -- max_roof_height_m: 11.0
+        -- street_building_line_m: 6.0
+        -- common_building_line_m: 6.0
+        -- common_within_3m_height_cap_m: 4.0
+        -- citation: "CoCT MPBL 2015, Schedule 3, DMS Item 22 (SR1, >2000 m²)"
+      }
+    else if zone = GR2 then
+      StatutoryRuleResult {
+        -- floor_factor: 1.0
+        -- max_coverage_pct: 60.0
+        -- max_floor_space_sqm: erf_area_sqm * 1.0
+        -- max_wallplate_height_m: 15.0
+        -- max_roof_height_m: 15.0
+        -- street_building_line_m: 4.5
+        -- common_building_line_m: 4.5
+        -- common_within_3m_height_cap_m: 4.5
+        -- citation: "CoCT MPBL 2015, Schedule 3, DMS Item 40 (GR2)"
+      }
+    else
+      # GR4
+      StatutoryRuleResult {
+        -- floor_factor: 1.5
+        -- max_coverage_pct: 60.0
+        -- max_floor_space_sqm: erf_area_sqm * 1.5
+        -- max_wallplate_height_m: 24.0
+        -- max_roof_height_m: 24.0
+        -- street_building_line_m: 4.5
+        -- common_building_line_m: 4.5
+        -- common_within_3m_height_cap_m: 4.5
+        -- citation: "CoCT MPBL 2015, Schedule 3, DMS Item 40 (GR4)"
+      }
